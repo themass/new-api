@@ -14,7 +14,7 @@ export type PluginMeta = {
   version: string
   buildLabel: string
   client: string
-  pages: { connect: string; docs: string }
+  pages: { connect: string; docs: string; register?: string; wallet?: string }
   endpoints: PluginEndpointDoc[]
   defaults: { chatModel: string; ocrModel: string }
 }

@@ -11,6 +11,7 @@ const searchSchema = z.object({
   extension_id: z.string().optional(),
   client: z.string().optional(),
   state: z.string().optional(),
+  intent: z.string().optional(),
 })
 
 export const Route = createFileRoute('/plugin/connect')({

@@ -27,8 +27,10 @@ import { useAuthStore } from '@/stores/auth-store'
 const searchSchema = z.object({
   redirect: z.string().optional(),
   redirect_uri: z.string().optional(),
+  extension_id: z.string().optional(),
   client: z.string().optional(),
   state: z.string().optional(),
+  intent: z.string().optional(),
 })
 
 export const Route = createFileRoute('/(auth)/sign-in')({
@@ -41,8 +43,10 @@ export const Route = createFileRoute('/(auth)/sign-in')({
         to: '/plugin/connect',
         search: {
           redirect_uri: pluginCtx.redirectUri,
+          extension_id: search.extension_id,
           client: pluginCtx.client,
           state: pluginCtx.state,
+          intent: search.intent,
         },
         replace: true,
       })

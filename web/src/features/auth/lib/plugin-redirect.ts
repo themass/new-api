@@ -13,6 +13,36 @@ export type PluginLoginContext = {
   state?: string
 }
 
+export type PluginAuthSearch = {
+  redirect_uri?: string
+  extension_id?: string
+  client?: string
+  state?: string
+  intent?: string
+}
+
+export function pluginAuthSearchFromRecord(
+  search: Record<string, unknown>
+): PluginAuthSearch {
+  const next: PluginAuthSearch = {}
+  if (typeof search.redirect_uri === 'string' && search.redirect_uri.trim()) {
+    next.redirect_uri = search.redirect_uri.trim()
+  }
+  if (typeof search.extension_id === 'string' && search.extension_id.trim()) {
+    next.extension_id = search.extension_id.trim()
+  }
+  if (typeof search.client === 'string' && search.client.trim()) {
+    next.client = search.client.trim()
+  }
+  if (typeof search.state === 'string' && search.state.trim()) {
+    next.state = search.state.trim()
+  }
+  if (typeof search.intent === 'string' && search.intent.trim()) {
+    next.intent = search.intent.trim()
+  }
+  return next
+}
+
 const PLUGIN_CLIENT = 'naviforge-extension'
 
 export function parsePluginLoginContext(search: Record<string, unknown>): PluginLoginContext | null {

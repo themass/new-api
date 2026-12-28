@@ -79,7 +79,15 @@ export function useAuthRedirect() {
   /**
    * Redirect to login page
    */
-  const redirectToLogin = () => {
+  const redirectToLogin = (pluginSearch?: Record<string, unknown>) => {
+    if (pluginSearch && parsePluginLoginContext(pluginSearch)) {
+      navigate({
+        to: '/plugin/connect',
+        search: pluginSearch,
+        replace: true,
+      })
+      return
+    }
     navigate({ to: '/sign-in', replace: true })
   }
 

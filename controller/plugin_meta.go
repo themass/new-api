@@ -20,8 +20,10 @@ func PluginMeta(c *gin.Context) {
 		"buildLabel": buildLabel,
 		"client":     constant.PluginClientNaviforge,
 		"pages": gin.H{
-			"connect": "/plugin/connect",
-			"docs":    "/plugin/docs",
+			"connect":  "/plugin/connect",
+			"docs":     "/plugin/docs",
+			"register": "/sign-up",
+			"wallet":   "/wallet",
 		},
 		"endpoints": []gin.H{
 			{

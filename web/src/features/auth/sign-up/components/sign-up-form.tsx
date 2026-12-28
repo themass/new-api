@@ -56,8 +56,13 @@ import { cn } from '@/lib/utils'
 
 export function SignUpForm({
   className,
+  pluginSearch,
+  onRegistered,
   ...props
-}: React.HTMLAttributes<HTMLFormElement>) {
+}: React.HTMLAttributes<HTMLFormElement> & {
+  pluginSearch?: Record<string, unknown>
+  onRegistered?: () => void
+}) {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   const [verificationCode, setVerificationCode] = useState('')
@@ -171,7 +176,11 @@ export function SignUpForm({
 
       if (res?.success) {
         toast.success(t('Account created! Please sign in'))
-        redirectToLogin()
+        if (onRegistered) {
+          onRegistered()
+          return
+        }
+        redirectToLogin(pluginSearch)
       } else {
         toast.error(res?.message || t('Failed to create account'))
       }
@@ -216,7 +225,7 @@ export function SignUpForm({
     try {
       const res = await wechatLoginByCode(wechatCode)
       if (res?.success && isAuthBundle(res.data)) {
-        await handleLoginSuccess(res.data)
+        await handleLoginSuccess(res.data, undefined, pluginSearch)
         toast.success(t('Signed in via WeChat'))
         handleWeChatDialogChange(false)
       } else {

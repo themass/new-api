@@ -8,22 +8,30 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { UserAuthForm } from '@/features/auth/sign-in/components/user-auth-form'
+import { SignUpForm } from '@/features/auth/sign-up/components/sign-up-form'
 import {
   buildPluginCallbackUrl,
   parsePluginLoginContext,
+  pluginAuthSearchFromRecord,
   redirectToExternal,
 } from '@/features/auth/lib/plugin-redirect'
 import { fetchPluginMeta, type PluginMeta } from '@/features/plugin/api'
+import { useStatus } from '@/hooks/use-status'
 import { useAuthStore } from '@/stores/auth-store'
 
 export function PluginConnectPage() {
   const { t } = useTranslation()
   const search = useSearch({ from: '/plugin/connect' })
   const pluginCtx = parsePluginLoginContext(search)
+  const pluginSearch = pluginAuthSearchFromRecord(search)
   const hasPluginParams = Boolean(search.client || search.redirect_uri || search.extension_id)
   const auth = useAuthStore((state) => state.auth)
+  const { status } = useStatus()
   const [meta, setMeta] = useState<PluginMeta | null>(null)
   const [busy, setBusy] = useState(false)
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>(
+    search.intent === 'register' ? 'signup' : 'signin'
+  )
 
   useEffect(() => {
     void fetchPluginMeta().then(setMeta).catch(() => setMeta(null))
@@ -36,6 +44,9 @@ export function PluginConnectPage() {
     ''
 
   const loggedIn = Boolean(auth.user && auth.accessToken)
+  const registerEnabled =
+    !status?.self_use_mode_enabled && status?.register_enabled !== false
+  const walletPath = meta?.pages?.wallet || '/wallet'
 
   function authorize() {
     if (!pluginCtx || !auth.accessToken) return
@@ -93,24 +104,36 @@ export function PluginConnectPage() {
                   )
                 : t('Open this page from the NaviForge extension, or visit the docs below.')}
             </p>
-            <Button asChild className='mt-4' variant='outline'>
-              <Link to='/plugin/docs'>{t('View plugin API docs')}</Link>
+            <Button
+              className='mt-4'
+              variant='outline'
+              render={<Link to='/plugin/docs' />}
+            >
+              {t('View plugin API docs')}
             </Button>
           </div>
         ) : (
           <>
             <section className='rounded-2xl border border-slate-200 bg-white p-6 shadow-sm'>
               <h1 className='text-2xl font-semibold tracking-tight'>
-                {loggedIn ? t('Authorize NaviForge') : t('Sign in to authorize NaviForge')}
+                {loggedIn
+                  ? t('Authorize NaviForge')
+                  : authMode === 'signup'
+                    ? t('Create an account to authorize NaviForge')
+                    : t('Sign in to authorize NaviForge')}
               </h1>
               <p className='mt-2 text-slate-600'>
                 {loggedIn
                   ? t(
                       'You are signed in. Click authorize to return API access to the browser extension.'
                     )
-                  : t(
-                      'Use your NewAPI account below. After sign-in you will return to the extension automatically.'
-                    )}
+                  : authMode === 'signup'
+                    ? t(
+                        'Create a NewAPI account below. After registration, sign in to return to the extension.'
+                      )
+                    : t(
+                        'Use your NewAPI account below. After sign-in you will return to the extension automatically.'
+                      )}
               </p>
 
               {loggedIn ? (
@@ -123,31 +146,75 @@ export function PluginConnectPage() {
                       {t('Client')}: {pluginCtx.client}
                     </p>
                   </div>
-                  <Button
-                    type='button'
-                    size='lg'
-                    className='bg-blue-600 hover:bg-blue-700'
-                    disabled={busy}
-                    onClick={authorize}
-                  >
-                    {busy ? <Loader2 className='mr-2 size-4 animate-spin' /> : null}
-                    {t('Authorize extension')}
-                    <ExternalLink className='ml-2 size-4' />
-                  </Button>
+                  <div className='flex flex-col gap-2 sm:flex-row'>
+                    <Button
+                      variant='outline'
+                      render={
+                        <a href={walletPath} target='_blank' rel='noreferrer' />
+                      }
+                    >
+                      {t('Open wallet to top up')}
+                    </Button>
+                    <Button
+                      type='button'
+                      size='lg'
+                      className='bg-blue-600 hover:bg-blue-700'
+                      disabled={busy}
+                      onClick={authorize}
+                    >
+                      {busy ? <Loader2 className='mr-2 size-4 animate-spin' /> : null}
+                      {t('Authorize extension')}
+                      <ExternalLink className='ml-2 size-4' />
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <ol className='mt-4 list-decimal space-y-1 pl-5 text-sm text-slate-600'>
-                  <li>{t('Enter your NewAPI username and password')}</li>
-                  <li>{t('Click Sign in')}</li>
-                  <li>{t('You will be redirected back to the extension')}</li>
+                  {authMode === 'signup' ? (
+                    <>
+                      <li>{t('Create your NewAPI username and password')}</li>
+                      <li>{t('Sign in with the new account')}</li>
+                      <li>{t('You will be redirected back to the extension')}</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>{t('Enter your NewAPI username and password')}</li>
+                      <li>{t('Click Sign in')}</li>
+                      <li>{t('You will be redirected back to the extension')}</li>
+                    </>
+                  )}
                 </ol>
               )}
             </section>
 
             {!loggedIn ? (
               <section className='rounded-2xl border border-slate-200 bg-white p-6 shadow-sm'>
-                <h2 className='mb-4 text-lg font-medium'>{t('Sign in')}</h2>
-                <UserAuthForm pluginSearch={search} />
+                <div className='mb-4 flex items-center justify-between gap-3'>
+                  <h2 className='text-lg font-medium'>
+                    {authMode === 'signup' ? t('Sign up') : t('Sign in')}
+                  </h2>
+                  {registerEnabled ? (
+                    <button
+                      type='button'
+                      className='text-sm text-blue-600 underline-offset-4 hover:underline'
+                      onClick={() =>
+                        setAuthMode((mode) => (mode === 'signup' ? 'signin' : 'signup'))
+                      }
+                    >
+                      {authMode === 'signup'
+                        ? t('Already have an account?')
+                        : t("Don't have an account?")}
+                    </button>
+                  ) : null}
+                </div>
+                {authMode === 'signup' && registerEnabled ? (
+                  <SignUpForm
+                    pluginSearch={pluginSearch}
+                    onRegistered={() => setAuthMode('signin')}
+                  />
+                ) : (
+                  <UserAuthForm pluginSearch={search} />
+                )}
               </section>
             ) : null}
           </>

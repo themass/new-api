@@ -17,17 +17,40 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { z } from 'zod'
 
+import { parsePluginLoginContext } from '@/features/auth/lib/plugin-redirect'
 import { SignUp } from '@/features/auth/sign-up'
 import { useAuthStore } from '@/stores/auth-store'
 
+const searchSchema = z.object({
+  redirect_uri: z.string().optional(),
+  extension_id: z.string().optional(),
+  client: z.string().optional(),
+  state: z.string().optional(),
+  intent: z.string().optional(),
+})
+
 export const Route = createFileRoute('/(auth)/sign-up')({
   component: SignUp,
-  beforeLoad: async () => {
+  validateSearch: searchSchema,
+  beforeLoad: async ({ search }) => {
+    const pluginCtx = parsePluginLoginContext(search)
     const { auth } = useAuthStore.getState()
 
-    // 如果已经有用户信息，说明已登录，注册页对其无意义，跳转到 dashboard
     if (auth.user) {
+      if (pluginCtx) {
+        throw redirect({
+          to: '/plugin/connect',
+          search: {
+            redirect_uri: pluginCtx.redirectUri,
+            extension_id: search.extension_id,
+            client: pluginCtx.client,
+            state: pluginCtx.state,
+          },
+          replace: true,
+        })
+      }
       throw redirect({ to: '/dashboard' })
     }
   },
