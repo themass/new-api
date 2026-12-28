@@ -192,8 +192,8 @@ func initConstantEnv() {
 	constant.NotificationLimitDurationMinute = GetEnvOrDefault("NOTIFICATION_LIMIT_DURATION_MINUTE", 10)
 	// GenerateDefaultToken 是否生成初始令牌，默认关闭。
 	constant.GenerateDefaultToken = GetEnvOrDefaultBool("GENERATE_DEFAULT_TOKEN", false)
-	constant.PluginDefaultChatModel = GetEnvOrDefaultString("PLUGIN_DEFAULT_CHAT_MODEL", "gpt-4o")
-	constant.PluginDefaultOcrModel = GetEnvOrDefaultString("PLUGIN_DEFAULT_OCR_MODEL", "gpt-4o-mini")
+	constant.PluginDefaultChatModel = trimEnvComment(GetEnvOrDefaultString("PLUGIN_DEFAULT_CHAT_MODEL", "cs-deepseek-v4-1-flash-1214"))
+	constant.PluginDefaultOcrModel = trimEnvComment(GetEnvOrDefaultString("PLUGIN_DEFAULT_OCR_MODEL", "qwen3-vl-plus"))
 	constant.PluginBuildLabel = GetEnvOrDefaultString("PLUGIN_BUILD_LABEL", "")
 	if name := strings.TrimSpace(GetEnvOrDefaultString("PLUGIN_CHAT_PROFILE_NAME", "")); name != "" {
 		constant.PluginDefaultChatProfileName = name

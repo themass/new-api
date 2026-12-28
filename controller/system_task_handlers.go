@@ -22,6 +22,34 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(modelUpdateHandler{})
 	service.RegisterSystemTaskHandler(midjourneyPollHandler{})
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
+	service.RegisterSystemTaskHandler(agictoSyncHandler{})
+}
+
+type agictoSyncHandler struct{}
+
+func (agictoSyncHandler) Type() string { return model.SystemTaskTypeAgictoSync }
+
+func (agictoSyncHandler) Enabled() bool {
+	return common.GetEnvOrDefaultBool("AGICTO_SYNC_ENABLED", true)
+}
+
+func (agictoSyncHandler) Interval() time.Duration {
+	minutes := common.GetEnvOrDefault("AGICTO_SYNC_INTERVAL_MINUTES", 360)
+	if minutes < 1 {
+		minutes = 360
+	}
+	return time.Duration(minutes) * time.Minute
+}
+
+func (agictoSyncHandler) NewPayload() any { return nil }
+
+func (agictoSyncHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	summary, err := service.SyncAgictoModels(ctx)
+	if err != nil {
+		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, nil, err)
+		return
+	}
+	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
 }
 
 // channelTestHandler runs the scheduled "test all channels" job. Enablement and

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 func GetEnvOrDefault(env string, defaultValue int) int {
@@ -23,6 +24,17 @@ func GetEnvOrDefaultString(env string, defaultValue string) string {
 		return defaultValue
 	}
 	return os.Getenv(env)
+}
+
+func trimEnvComment(value string) string {
+	if idx := strings.Index(value, "#"); idx >= 0 {
+		value = value[:idx]
+	}
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return value
+	}
+	return value
 }
 
 func GetEnvOrDefaultBool(env string, defaultValue bool) bool {
