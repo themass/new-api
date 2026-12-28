@@ -233,13 +233,14 @@ func detachOfficialDeepSeekOverlap(channels []*model.Channel, deepseekModels []a
 			kept = append(kept, name)
 		}
 		channel.Models = strings.Join(kept, ",")
-		if channel.Models == "" {
+		clearModels := channel.Models == ""
+		if clearModels {
 			channel.Status = common.ChannelStatusManuallyDisabled
 		}
 		if err := channel.Update(); err != nil {
 			return err
 		}
-		if channel.Models == "" {
+		if clearModels {
 			if err := model.DB.Model(channel).Update("models", "").Error; err != nil {
 				return err
 			}
