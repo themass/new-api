@@ -168,7 +168,13 @@ func parseAgictoCatalogHTML(html string) ([]agictoCatalogModel, error) {
 		if name == "" {
 			continue
 		}
-		if _, exists := seen[name]; !exists {
+		if existing, exists := seen[name]; exists {
+			_, existingWanted := agictoWantedVendors[strings.TrimSpace(existing.CompanyName)]
+			_, incomingWanted := agictoWantedVendors[strings.TrimSpace(model.CompanyName)]
+			if existingWanted && !incomingWanted {
+				continue
+			}
+		} else {
 			order = append(order, name)
 		}
 		seen[name] = model

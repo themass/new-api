@@ -19,17 +19,21 @@ func TestParseAgictoCatalogHTMLAndPriceMarkup(t *testing.T) {
 		`{\"apiModelName\":\"gpt-image-2\",\"companyName\":\"Open AI\",\"inputPrice\":\"-\",\"outputPrice\":\"-\",\"attrList\":[\"0.3￥/次\"],\"typeName\":\"图像\"} ` +
 		`{\"apiModelName\":\"skip-me\",\"companyName\":\"MiniMax\",\"inputPrice\":1,\"outputPrice\":2,\"attrList\":[],\"typeName\":\"文本\"}`
 
+	html += ` {\"apiModelName\":\"glm-4.7\",\"companyName\":\"智谱\",\"inputPrice\":3.6,\"outputPrice\":14.4,\"attrList\":[],\"typeName\":\"文本\"}` +
+		` {\"apiModelName\":\"glm-4.7\",\"companyName\":\"无问芯穹\",\"inputPrice\":4,\"outputPrice\":16,\"attrList\":[],\"typeName\":\"文本\"}`
+
 	catalog, err := parseAgictoCatalogHTML(html)
 	require.NoError(t, err)
-	require.Len(t, catalog, 4)
+	require.Len(t, catalog, 5)
 
 	priced := selectAgictoModels(catalog, map[string]struct{}{
 		"qwen3-vl-plus":               {},
 		"cs-deepseek-v4-1-flash-1214": {},
 		"gpt-image-2":                 {},
 		"skip-me":                     {},
+		"glm-4.7":                     {},
 	})
-	require.Len(t, priced, 3)
+	require.Len(t, priced, 4)
 
 	byName := map[string]agictoPricedModel{}
 	for _, item := range priced {
@@ -66,6 +70,10 @@ func TestParseAgictoCatalogHTMLAndPriceMarkup(t *testing.T) {
 	require.True(t, tts.HasTokenPrice)
 	require.InDelta(t, 2.6, tts.InputCNY, 1e-9)
 	require.InDelta(t, 2.6, tts.OutputCNY, 1e-9)
+
+	glm := byName["glm-4.7"]
+	require.Equal(t, "zhipu", glm.VendorKey)
+	require.InDelta(t, 4.6, glm.InputCNY, 1e-9)
 }
 
 func TestParseAgictoNumber(t *testing.T) {

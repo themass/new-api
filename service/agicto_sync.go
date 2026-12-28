@@ -239,6 +239,14 @@ func detachOfficialDeepSeekOverlap(channels []*model.Channel, deepseekModels []a
 		if err := channel.Update(); err != nil {
 			return err
 		}
+		if channel.Models == "" {
+			if err := model.DB.Model(channel).Update("models", "").Error; err != nil {
+				return err
+			}
+			if err := model.DB.Where("channel_id = ?", channel.Id).Delete(&model.Ability{}).Error; err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
