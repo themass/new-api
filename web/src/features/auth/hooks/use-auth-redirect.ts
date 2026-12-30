@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
 import i18n from 'i18next'
+import { useCallback, useEffect, useRef } from 'react'
 
 import {
   getSavedLanguage,
@@ -27,80 +28,123 @@ import {
   buildPluginCallbackUrl,
   parsePluginLoginContext,
 } from '@/features/auth/lib/plugin-redirect'
-import { applyAuthBundle } from '@/lib/api'
-import type { AuthBundle } from '@/stores/auth-store'
+import { applyAuthBundle, isAuthBundle } from '@/lib/api'
+import { AuthOperationError } from '@/lib/secure-verification'
+import { useAuthStore, type AuthBundle } from '@/stores/auth-store'
+
+import { isLoginChallenge } from '../secure-verification/api'
 
 /**
  * Hook for handling authentication redirects and user data management
  */
 export function useAuthRedirect() {
   const navigate = useNavigate()
-
-  /**
-   * Handle successful login
-   * @param userData - Optional user data from login response
-   * @param redirectTo - Redirect path after login
-   */
-  const handleLoginSuccess = async (
-    bundle: AuthBundle,
-    redirectTo?: string,
-    pluginSearch?: Record<string, unknown>
-  ) => {
-    const pluginCtx = pluginSearch ? parsePluginLoginContext(pluginSearch) : null
-    if (pluginCtx) {
-      const callback = buildPluginCallbackUrl(
-        pluginCtx,
-        bundle.access_token,
-        undefined,
-        bundle.access_expires_at
-      )
-      window.location.replace(callback)
-      return
+  const sessionID = useAuthStore((state) => state.auth.session?.sid)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
     }
+  }, [])
 
-    applyAuthBundle(bundle)
-    const savedLang = getSavedLanguage(bundle.user)
-    if (savedLang && savedLang !== i18n.language) {
-      await i18n.changeLanguage(savedLang)
-    }
+  const handleLoginSuccess = useCallback(
+    async (
+      bundle: AuthBundle,
+      redirectTo?: string,
+      pluginSearch?: Record<string, unknown>
+    ) => {
+      if (
+        !mounted.current ||
+        useAuthStore.getState().auth.session?.sid !== sessionID
+      ) {
+        return
+      }
 
-    const targetPath =
-      sanitizeAuthRedirect(redirectTo, window.location.origin) ?? '/dashboard'
-    navigate({ href: targetPath, replace: true })
-  }
+      const pluginCtx = pluginSearch
+        ? parsePluginLoginContext(pluginSearch)
+        : null
+      if (pluginCtx) {
+        const callback = buildPluginCallbackUrl(
+          pluginCtx,
+          bundle.access_token,
+          undefined,
+          bundle.access_expires_at
+        )
+        window.location.replace(callback)
+        return
+      }
 
-  /**
-   * Redirect to 2FA page
-   */
-  const redirectTo2FA = () => {
-    navigate({ to: '/otp', replace: true })
-  }
+      applyAuthBundle(bundle)
+      const savedLang = getSavedLanguage(bundle.user)
+      if (savedLang && savedLang !== i18n.language) {
+        await i18n.changeLanguage(savedLang)
+      }
 
-  /**
-   * Redirect to login page
-   */
-  const redirectToLogin = (pluginSearch?: Record<string, unknown>) => {
-    if (pluginSearch && parsePluginLoginContext(pluginSearch)) {
-      navigate({
-        to: '/plugin/connect',
-        search: pluginSearch,
-        replace: true,
+      const targetPath =
+        sanitizeAuthRedirect(redirectTo, window.location.origin) ?? '/dashboard'
+      await navigate({ href: targetPath, replace: true })
+    },
+    [navigate, sessionID]
+  )
+
+  const handleLoginResult = useCallback(
+    async (
+      result: unknown,
+      redirectTo?: string,
+      pluginSearch?: Record<string, unknown>
+    ): Promise<boolean> => {
+      if (
+        !mounted.current ||
+        useAuthStore.getState().auth.session?.sid !== sessionID
+      ) {
+        return false
+      }
+      if (isAuthBundle(result)) {
+        await handleLoginSuccess(result, redirectTo, pluginSearch)
+        return true
+      }
+      if (!isLoginChallenge(result)) {
+        throw new AuthOperationError('Login failed')
+      }
+      if (result.expires_at * 1000 <= Date.now()) {
+        throw new AuthOperationError(
+          'Login flow expired. Please sign in again.'
+        )
+      }
+      useAuthStore.getState().auth.setPendingLoginVerification({
+        challenge: result,
+        redirectTo:
+          sanitizeAuthRedirect(redirectTo, window.location.origin) ?? undefined,
       })
-      return
-    }
-    navigate({ to: '/sign-in', replace: true })
-  }
+      await navigate({ to: '/otp', replace: true })
+      return false
+    },
+    [handleLoginSuccess, navigate, sessionID]
+  )
 
-  /**
-   * Redirect to register page
-   */
-  const redirectToRegister = () => {
-    navigate({ to: '/sign-up', replace: true })
-  }
+  const redirectToLogin = useCallback(
+    (pluginSearch?: Record<string, unknown>) => {
+      if (pluginSearch && parsePluginLoginContext(pluginSearch)) {
+        void navigate({
+          to: '/plugin/connect',
+          search: pluginSearch,
+          replace: true,
+        })
+        return
+      }
+      void navigate({ to: '/sign-in', replace: true })
+    },
+    [navigate]
+  )
+
+  const redirectToRegister = useCallback(() => {
+    void navigate({ to: '/sign-up', replace: true })
+  }, [navigate])
 
   return {
     handleLoginSuccess,
-    redirectTo2FA,
+    handleLoginResult,
     redirectToLogin,
     redirectToRegister,
   }

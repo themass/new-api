@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
@@ -15,7 +14,7 @@ import (
 func PluginReplayList(c *gin.Context) {
 	userId := c.GetInt("id")
 	if userId <= 0 {
-		common.ApiErrorI18n(c, i18n.MsgUnauthorized)
+		common.ApiErrorT(c, "Unauthorized")
 		return
 	}
 	rows, err := model.ListPluginReplaySessions(userId, 50)
@@ -47,7 +46,7 @@ func PluginReplayList(c *gin.Context) {
 func PluginReplayUpload(c *gin.Context) {
 	userId := c.GetInt("id")
 	if userId <= 0 {
-		common.ApiErrorI18n(c, i18n.MsgUnauthorized)
+		common.ApiErrorT(c, "Unauthorized")
 		return
 	}
 	var input service.ReplayUploadInput
@@ -76,7 +75,7 @@ func PluginReplayUpload(c *gin.Context) {
 func PluginReplayGet(c *gin.Context) {
 	userId := c.GetInt("id")
 	if userId <= 0 {
-		common.ApiErrorI18n(c, i18n.MsgUnauthorized)
+		common.ApiErrorT(c, "Unauthorized")
 		return
 	}
 	sessionId := c.Param("id")
@@ -107,7 +106,7 @@ func PluginReplayGet(c *gin.Context) {
 func PluginReplayDelete(c *gin.Context) {
 	userId := c.GetInt("id")
 	if userId <= 0 {
-		common.ApiErrorI18n(c, i18n.MsgUnauthorized)
+		common.ApiErrorT(c, "Unauthorized")
 		return
 	}
 	sessionId := c.Param("id")

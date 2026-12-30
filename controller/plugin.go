@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 )
@@ -13,7 +12,7 @@ import (
 func PluginBootstrap(c *gin.Context) {
 	userId := c.GetInt("id")
 	if userId <= 0 {
-		common.ApiErrorI18n(c, i18n.MsgUnauthorized)
+		common.ApiErrorT(c, "Unauthorized")
 		return
 	}
 	payload, err := service.BuildPluginBootstrap(userId)
