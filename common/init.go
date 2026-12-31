@@ -64,6 +64,9 @@ func InitEnv() {
 	} else {
 		CryptoSecret = SessionSecret
 	}
+	if os.Getenv("FULFILLMENT_SECRET") != "" {
+		FulfillmentSecret = strings.TrimSpace(os.Getenv("FULFILLMENT_SECRET"))
+	}
 	if err := InitSessionCookieSettings(); err != nil {
 		log.Fatal(err)
 	}

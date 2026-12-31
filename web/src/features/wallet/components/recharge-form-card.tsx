@@ -16,7 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
+import {
+  Gift,
+  ExternalLink,
+  Loader2,
+  Receipt,
+  Store,
+  WalletCards,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -49,6 +56,7 @@ import {
 import type {
   PaymentMethod,
   PresetAmount,
+  PurchaseLink,
   TopupInfo,
   CreemProduct,
   WaffoPayMethod,
@@ -71,6 +79,7 @@ interface RechargeFormCardProps {
   onRedeem: () => void
   redeeming: boolean
   topupLink?: string
+  purchaseLinks?: PurchaseLink[]
   loading?: boolean
   priceRatio?: number
   usdExchangeRate?: number
@@ -100,6 +109,7 @@ export function RechargeFormCard({
   onRedeem,
   redeeming,
   topupLink,
+  purchaseLinks,
   loading,
   priceRatio = 1,
   usdExchangeRate = 1,
@@ -137,6 +147,12 @@ export function RechargeFormCard({
   const minTopup = getLowestTopupAmount(topupInfo)
   const waffoMin = getPaymentMinimum(topupInfo, { type: PAYMENT_TYPES.WAFFO })
   const redemptionEnabled = topupInfo?.enable_redemption !== false
+  const xianyuLinks: PurchaseLink[] =
+    (purchaseLinks?.length ?? 0) > 0
+      ? purchaseLinks!
+      : topupLink
+        ? [{ sku: 'topup', label: t('Buy on Xianyu'), url: topupLink }]
+        : []
 
   if (loading) {
     return (
@@ -211,6 +227,41 @@ export function RechargeFormCard({
       }
       contentClassName='space-y-4 sm:space-y-6'
     >
+      {redemptionEnabled && xianyuLinks.length > 0 ? (
+        <Alert className='border-amber-500/60 bg-amber-500/10 text-foreground dark:border-amber-400/50 dark:bg-amber-500/15'>
+          <Store className='text-amber-700 dark:text-amber-300' />
+          <AlertDescription className='space-y-3 text-sm leading-relaxed'>
+            <p className='font-medium text-amber-950 dark:text-amber-50'>
+              {t('Xianyu purchase flow title')}
+            </p>
+            <ol className='list-decimal space-y-1 pl-4 text-amber-950/90 dark:text-amber-50/90'>
+              <li>{t('Xianyu purchase step 1')}</li>
+              <li>{t('Xianyu purchase step 2')}</li>
+            </ol>
+            <div className='flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap'>
+              {xianyuLinks.map((link) => (
+                <Button
+                  key={link.sku || link.url}
+                  asChild
+                  size='lg'
+                  className='h-auto min-h-11 w-full bg-amber-600 px-4 py-2.5 text-left font-semibold text-white hover:bg-amber-700 sm:w-auto dark:bg-amber-500 dark:hover:bg-amber-600'
+                >
+                  <a
+                    href={link.url}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex items-center justify-center gap-2'
+                  >
+                    {link.label || t('Buy on Xianyu')}
+                    <ExternalLink className='h-4 w-4 shrink-0' />
+                  </a>
+                </Button>
+              ))}
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {/* Online Topup Section */}
       {hasAnyTopup ? (
         <div className='space-y-4 sm:space-y-6'>
@@ -536,18 +587,24 @@ export function RechargeFormCard({
               {t('Redeem')}
             </Button>
           </div>
-          {topupLink && (
+          {xianyuLinks.length === 0 ? (
+            topupLink ? (
+              <p className='text-muted-foreground text-xs'>
+                {t('Need a redemption code?')}{' '}
+                <a
+                  href={topupLink}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='inline-flex items-center gap-1 underline-offset-4 hover:underline'
+                >
+                  {t('Get one here')}
+                  <ExternalLink className='h-3 w-3' />
+                </a>
+              </p>
+            ) : null
+          ) : (
             <p className='text-muted-foreground text-xs'>
-              {t('Need a redemption code?')}{' '}
-              <a
-                href={topupLink}
-                target='_blank'
-                rel='noopener noreferrer'
-                className='inline-flex items-center gap-1 underline-offset-4 hover:underline'
-              >
-                {t('Get one here')}
-                <ExternalLink className='h-3 w-3' />
-              </a>
+              {t('Xianyu purchase reminder below code')}
             </p>
           )}
         </div>

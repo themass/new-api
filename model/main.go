@@ -351,6 +351,7 @@ func migrateDB() error {
 		&Option{},
 		&LoginEncryptionKey{},
 		&Redemption{},
+		&FulfillmentOrder{},
 		&Ability{},
 		&Log{},
 		&Midjourney{},

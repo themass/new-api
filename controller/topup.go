@@ -133,6 +133,7 @@ func GetTopUpInfo(c *gin.Context) {
 		"amount_options":          operation_setting.GetPaymentSetting().AmountOptions,
 		"discount":                operation_setting.GetPaymentSetting().AmountDiscount,
 		"topup_link":              common.TopUpLink,
+		"purchase_links":          common.PurchaseLinksForWallet(),
 	}
 	common.ApiSuccess(c, data)
 }

@@ -24,6 +24,7 @@ func PluginMeta(c *gin.Context) {
 			"docs":     "/plugin/docs",
 			"register": "/sign-up",
 			"wallet":   "/wallet",
+			"pricing":  "/pricing",
 		},
 		"endpoints": []gin.H{
 			{

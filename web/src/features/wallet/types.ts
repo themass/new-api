@@ -136,6 +136,8 @@ export interface TopupInfo {
   discount: Record<number, number>
   /** Optional topup link for purchasing codes */
   topup_link?: string
+  /** Multi-SKU purchase links (e.g. Xianyu listings) */
+  purchase_links?: PurchaseLink[]
   /** Whether Creem topup is enabled */
   enable_creem_topup?: boolean
   /** Available Creem products */
@@ -156,6 +158,12 @@ export interface TopupInfo {
   payment_compliance_confirmed?: boolean
   /** Current compliance terms version */
   payment_compliance_terms_version?: string
+}
+
+export type PurchaseLink = {
+  sku: string
+  label: string
+  url: string
 }
 
 /**

@@ -56,6 +56,7 @@ const quotaSchema = z.object({
   QuotaForInviter: z.coerce.number().min(0),
   QuotaForInvitee: z.coerce.number().min(0),
   TopUpLink: z.string(),
+  PurchaseLinks: z.string(),
   quota_setting: z.object({
     enable_free_model_pre_consume: z.boolean(),
     trust_quota_usd: z.preprocess(
@@ -324,6 +325,31 @@ export function QuotaSettingsSection({
                 </FormItem>
               )}
             />
+
+            <SettingsFormGridItem span='full'>
+              <FormField
+                control={form.control}
+                name='PurchaseLinks'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Purchase links (JSON)')}</FormLabel>
+                    <FormControl>
+                      <textarea
+                        className='border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-28 w-full rounded-md border px-3 py-2 font-mono text-xs focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none'
+                        placeholder='[{"sku":"USD10","label":"闲鱼 10 美元","url":"https://...","name_prefix":"xy-USD10"}]'
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Multi-SKU links for wallet; name_prefix matches redemption batch names for auto-fulfillment.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsFormGridItem>
           </SettingsFormGrid>
         </SettingsForm>
       </Form>
