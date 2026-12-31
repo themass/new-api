@@ -561,7 +561,7 @@ export function RechargeFormCard({
               </p>
             ) : null
           ) : (
-            <p className='text-muted-foreground text-xs'>
+            <p className='text-sm font-bold text-red-600 dark:text-red-500'>
               {t('Xianyu purchase reminder below code')}
             </p>
           )}
